@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Answer Evaluation System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .login-card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        
+        .role-badge {
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.7rem;
+            margin-left: 5px;
+        }
+        
+        .badge-admin { background: #dc3545; color: white; }
+        .badge-teacher { background: #0d6efd; color: white; }
+        .badge-student { background: #198754; color: white; }
+        
+        .demo-creds {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+        
+        .demo-item {
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <div class="text-center mb-4">
+            <div style="font-size: 3rem; color: #3498db; margin-bottom: 10px;">
+                <i class="fas fa-graduation-cap"></i>
+            </div>
+            <h2 class="fw-bold">Answer Evaluator</h2>
+            <p class="text-muted">Intelligent Descriptive Answer Evaluation System</p>
+        </div>
+        
+        <form id="loginForm">
+            <div class="mb-3">
+                <label class="form-label">
+                    <i class="fas fa-user"></i> Username
+                </label>
+                <input type="text" class="form-control" id="username" required
+                       placeholder="Enter your username">
+            </div>
+            
+            <div class="mb-3">
+                <label class="form-label">
+                    <i class="fas fa-lock"></i> Password
+                </label>
+                <input type="password" class="form-control" id="password" required
+                       placeholder="Enter your password">
+            </div>
+            
+            <div class="mb-3">
+                <label class="form-label">
+                    <i class="fas fa-user-tag"></i> Login As
+                </label>
+                <select class="form-select" id="role">
+                    <option value="student">Student</option>
+                    <option value="teacher">Teacher</option>
+                    <option value="admin">Administrator</option>
+                </select>
+            </div>
+            
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="fas fa-sign-in-alt"></i> Login
+                </button>
+            </div>
+        </form>
+        
+        <!-- Demo Credentials -->
+        <div class="demo-creds">
+            <h6 class="text-center mb-3">
+                <i class="fas fa-key"></i> Demo Credentials
+            </h6>
+            
+            <div class="demo-item">
+                <span class="badge badge-admin">Admin</span>
+                <span>Username: <strong>admin</strong></span><br>
+                <span>Password: <strong>admin123</strong></span>
+            </div>
+            
+            <div class="demo-item">
+                <span class="badge badge-teacher">Teacher</span>
+                <span>Username: <strong>teacher</strong></span><br>
+                <span>Password: <strong>teacher123</strong></span>
+            </div>
+            
+            <div class="demo-item">
+                <span class="badge badge-student">Student</span>
+                <span>Username: <strong>student</strong></span><br>
+                <span>Password: <strong>student123</strong></span>
+            </div>
+        </div>
+        
+        <div class="mt-4 text-center">
+            <p class="mb-0">
+                <small> Final Year Project </small><br>
+                <small>Government College of Engineering, Dharmapuri</small>
+            </p>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const role = document.getElementById('role').value;
+            
+            // Show loading
+            const button = e.target.querySelector('button');
+            const originalText = button.innerHTML;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Logging in...';
+            button.disabled = true;
+            
+            try {
+                // Use FormData format (application/x-www-form-urlencoded)
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: new URLSearchParams({
+                        username: username,
+                        password: password,
+                        role: role
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    // Store token in cookie
+                    document.cookie = `access_token=${result.token}; path=/`;
+                    
+                    // Show success message
+                    button.innerHTML = '<i class="fas fa-check"></i> Success! Redirecting...';
+                    button.className = 'btn btn-success btn-lg';
+                    
+                    // Redirect after 1 second
+                    setTimeout(() => {
+                        window.location.href = result.redirect_url;
+                    }, 1000);
+                    
+                } else {
+                    // Show error
+                    button.innerHTML = originalText;
+                    button.disabled = false;
+                    alert('Login failed: ' + result.error);
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+                button.innerHTML = originalText;
+                button.disabled = false;
+                alert('Network error. Please try again.');
+            }
+        });
+        
+        // Auto-fill demo credentials on click
+        document.querySelectorAll('.demo-item').forEach(item => {
+            item.addEventListener('click', function() {
+                const badge = this.querySelector('.badge');
+                const username = this.querySelector('strong').textContent;
+                
+                document.getElementById('username').value = username;
+                document.getElementById('password').value = username + '123';
+                document.getElementById('role').value = 
+                    badge.classList.contains('badge-admin') ? 'admin' :
+                    badge.classList.contains('badge-teacher') ? 'teacher' : 'student';
+            });
+        });
+        
+        // Focus on username field
+        document.getElementById('username').focus();
+    </script>
+</body>
+</html>

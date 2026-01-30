@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Answer Evaluation System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --admin-primary: #212529;
+            --admin-secondary: #495057;
+            --admin-accent: #6c757d;
+            --admin-success: #198754;
+            --admin-info: #0dcaf0;
+        }
+        
+        .admin-header {
+            background: linear-gradient(90deg, var(--admin-primary), var(--admin-secondary));
+            color: white;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        .card-admin {
+            border-top: 5px solid var(--admin-primary);
+            transition: transform 0.3s, box-shadow 0.3s;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+        }
+        
+        .card-admin:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.15);
+        }
+        
+        .btn-admin {
+            background: linear-gradient(90deg, var(--admin-primary), var(--admin-secondary));
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        
+        .btn-admin:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(33, 37, 41, 0.3);
+            color: white;
+        }
+        
+        .stat-card-admin {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            height: 100%;
+        }
+        
+        .stat-number-admin {
+            font-size: 2.8rem;
+            font-weight: 800;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, var(--admin-primary), var(--admin-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .user-card {
+            border-left: 4px solid var(--admin-primary);
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+        
+        .user-card:hover {
+            background: #f8f9fa;
+            transform: translateX(5px);
+        }
+        
+        .badge-role {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .badge-admin-role { background: #212529; color: white; }
+        .badge-teacher-role { background: #0d6efd; color: white; }
+        .badge-student-role { background: #198754; color: white; }
+        
+        .system-health {
+            height: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+        
+        .nav-tabs-admin .nav-link {
+            color: var(--admin-primary);
+            border: none;
+            padding: 12px 25px;
+            font-weight: 500;
+        }
+        
+        .nav-tabs-admin .nav-link.active {
+            background: var(--admin-primary);
+            color: white;
+            border-radius: 8px;
+        }
+        
+        .table-admin {
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+        }
+        
+        .table-admin th {
+            background: var(--admin-primary);
+            color: white;
+            border: none;
+            padding: 15px;
+        }
+        
+        .table-admin td {
+            padding: 15px;
+            vertical-align: middle;
+        }
+        
+        .progress-admin {
+            height: 8px;
+            border-radius: 4px;
+            background: #e9ecef;
+        }
+        
+        .progress-bar-admin {
+            border-radius: 4px;
+        }
+        
+        .sidebar-admin {
+            background: #f8f9fa;
+            border-right: 1px solid #dee2e6;
+            min-height: calc(100vh - 73px);
+            padding-top: 20px;
+        }
+        
+        .sidebar-item {
+            padding: 12px 20px;
+            border-radius: 8px;
+            margin-bottom: 5px;
+            color: #495057;
+            text-decoration: none;
+            display: block;
+            transition: all 0.3s;
+        }
+        
+        .sidebar-item:hover, .sidebar-item.active {
+            background: var(--admin-primary);
+            color: white;
+        }
+        
+        .sidebar-item i {
+            width: 25px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark admin-header">
+        <div class="container-fluid">
+            <a class="navbar-brand fw-bold" href="/admin">
+                <i class="fas fa-cogs"></i> System Administrator
+            </a>
+            <div class="navbar-nav ms-auto">
+                <span class="nav-item nav-link">
+                    <i class="fas fa-shield-alt"></i> {{ admin_name }}
+                </span>
+                <a class="nav-item nav-link" href="/logout">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="col-md-3 col-lg-2 sidebar-admin">
+                <div class="mb-4">
+                    <h6 class="text-uppercase text-muted mb-3 px-3">
+                        <i class="fas fa-tachometer-alt"></i> Dashboard
+                    </h6>
+                    <a href="/admin" class="sidebar-item active">
+                        <i class="fas fa-home"></i> Overview
+                    </a>
+                    <a href="/admin/users" class="sidebar-item">
+                        <i class="fas fa-users"></i> User Management
+                    </a>
+                    <a href="/admin/questions" class="sidebar-item">
+                        <i class="fas fa-question-circle"></i> Question Bank
+                    </a>
+                    <a href="/admin/analytics" class="sidebar-item">
+                        <i class="fas fa-chart-line"></i> Analytics
+                    </a>
+                </div>
+                
+                <div class="mb-4">
+                    <h6 class="text-uppercase text-muted mb-3 px-3">
+                        <i class="fas fa-cog"></i> System
+                    </h6>
+                    <a href="/admin/settings" class="sidebar-item">
+                        <i class="fas fa-sliders-h"></i> Settings
+                    </a>
+                    <a href="/admin/database" class="sidebar-item">
+                        <i class="fas fa-database"></i> Database
+                    </a>
+                    <a href="/admin/backup" class="sidebar-item">
+                        <i class="fas fa-save"></i> Backup & Restore
+                    </a>
+                    <a href="/admin/logs" class="sidebar-item">
+                        <i class="fas fa-clipboard-list"></i> System Logs
+                    </a>
+                </div>
+                
+                <div class="mb-4">
+                    <h6 class="text-uppercase text-muted mb-3 px-3">
+                        <i class="fas fa-chart-bar"></i> Reports
+                    </h6>
+                    <a href="/admin/reports/usage" class="sidebar-item">
+                        <i class="fas fa-chart-pie"></i> Usage Reports
+                    </a>
+                    <a href="/admin/reports/performance" class="sidebar-item">
+                        <i class="fas fa-chart-line"></i> Performance
+                    </a>
+                    <a href="/admin/reports/export" class="sidebar-item">
+                        <i class="fas fa-file-export"></i> Export Data
+                    </a>
+                </div>
+                
+                <div class="px-3 mt-5">
+                    <div class="card card-admin">
+                        <div class="card-body p-3">
+                            <h6 class="card-title mb-2">
+                                <i class="fas fa-info-circle"></i> Quick Stats
+                            </h6>
+                            <div class="small">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span>Uptime</span>
+                                    <span class="fw-bold">99.8%</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span>CPU Usage</span>
+                                    <span class="fw-bold text-success">42%</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span>Memory</span>
+                                    <span class="fw-bold text-info">68%</span>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span>Storage</span>
+                                    <span class="fw-bold text-warning">35%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Main Content -->
+            <div class="col-md-9 col-lg-10 mt-4">
+                <!-- Welcome Banner -->
+                <div class="card card-admin mb-4">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-md-9">
+                                <h2 class="card-title mb-2">
+                                    <i class="fas fa-shield-alt text-dark"></i> System Administration Dashboard
+                                </h2>
+                                <p class="card-text text-muted mb-0">
+                                    Complete control panel for Answer Evaluation System. 
+                                    Monitor system health, manage users, and configure settings.
+                                </p>
+                            </div>
+                            <div class="col-md-3 text-end">
+                                <div class="display-1 text-muted opacity-25">
+                                    <i class="fas fa-cogs"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Statistics Row -->
+                <div class="row mb-4">
+                    <div class="col-xl-3 col-md-6 mb-4">
+                        <div class="stat-card-admin">
+                            <div class="stat-number-admin">3</div>
+                            <div class="stat-label fw-bold">User Roles</div>
+                            <small class="text-muted">Admin, Teacher, Student</small>
+                            <div class="system-health">
+                                <div class="progress-admin">
+                                    <div class="progress-bar-admin bg-success" style="width: 100%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-xl-3 col-md-6 mb-4">
+                        <div class="stat-card-admin">
+                            <div class="stat-number-admin">142</div>
+                            <div class="stat-label fw-bold">Total Evaluations</div>
+                            <small class="text-muted">+24 this week</small>
+                            <div class="system-health">
+                                <div class="progress-admin">
+                                    <div class="progress-bar-admin bg-info" style="width: 85%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-xl-3 col-md-6 mb-4">
+                        <div class="stat-card-admin">
+                            <div class="stat-number-admin">92%</div>
+                            <div class="stat-label fw-bold">AI Accuracy</div>
+                            <small class="text-muted">vs Human Graders</small>
+                            <div class="system-health">
+                                <div class="progress-admin">
+                                    <div class="progress-bar-admin bg-success" style="width: 92%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-xl-3 col-md-6 mb-4">
+                        <div class="stat-card-admin">
+                            <div class="stat-number-admin">24/7</div>
+                            <div class="stat-label fw-bold">System Uptime</div>
+                            <small class="text-muted">Last 30 days</small>
+                            <div class="system-health">
+                                <div class="progress-admin">
+                                    <div class="progress-bar-admin bg-success" style="width: 99.8%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Charts and Tables -->
+                <div class="row mb-4">
+                    <div class="col-lg-8">
+                        <div class="card card-admin h-100">
+                            <div class="card-body">
+                                <h5 class="card-title">
+                                    <i class="fas fa-chart-line"></i> System Performance
+                                </h5>
+                                <canvas id="systemChart" height="250"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-4">
+                        <div class="card card-admin h-100">
+                            <div class="card-body">
+                                <h5 class="card-title">
+                                    <i class="fas fa-users"></i> User Distribution
+                                </h5>
+                                <canvas id="userChart" height="250"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- User Management -->
+                <div class="card card-admin mb-4">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-user-cog"></i> User Management
+                            </h5>
+                            <a href="/admin/users" class="btn btn-admin btn-sm">
+                                <i class="fas fa-plus"></i> Add User
+                            </a>
+                        </div>
+                        
+                        <div class="table-responsive">
+                            <table class="table table-admin table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Username</th>
+                                        <th>Full Name</th>
+                                        <th>Role</th>
+                                        <th>Last Login</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>1</td>
+                                        <td><strong>admin</strong></td>
+                                        <td>System Administrator</td>
+                                        <td>
+                                            <span class="badge-role badge-admin-role">Admin</span>
+                                        </td>
+                                        <td>Today, 09:42</td>
+                                        <td>
+                                            <span class="badge bg-success">Active</span>
+                                        </td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>2</td>
+                                        <td><strong>teacher</strong></td>
+                                        <td>Demo Teacher</td>
+                                        <td>
+                                            <span class="badge-role badge-teacher-role">Teacher</span>
+                                        </td>
+                                        <td>Yesterday, 15:30</td>
+                                        <td>
+                                            <span class="badge bg-success">Active</span>
+                                        </td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>3</td>
+                                        <td><strong>student</strong></td>
+                                        <td>Demo Student</td>
+                                        <td>
+                                            <span class="badge-role badge-student-role">Student</span>
+                                        </td>
+                                        <td>2 days ago</td>
+                                        <td>
+                                            <span class="badge bg-success">Active</span>
+                                        </td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>4</td>
+                                        <td><strong>john_doe</strong></td>
+                                        <td>John Doe</td>
+                                        <td>
+                                            <span class="badge-role badge-student-role">Student</span>
+                                        </td>
+                                        <td>1 week ago</td>
+                                        <td>
+                                            <span class="badge bg-secondary">Inactive</span>
+                                        </td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- System Status -->
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card card-admin h-100">
+                            <div class="card-body">
+                                <h5 class="card-title">
+                                    <i class="fas fa-server"></i> System Services
+                                </h5>
+                                <div class="list-group list-group-flush">
+                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <i class="fas fa-database text-primary"></i>
+                                            <span class="ms-2">Database</span>
+                                        </div>
+                                        <span class="badge bg-success">Online</span>
+                                    </div>
+                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <i class="fas fa-robot text-info"></i>
+                                            <span class="ms-2">AI Evaluation Engine</span>
+                                        </div>
+                                        <span class="badge bg-success">Active</span>
+                                    </div>
+                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <i class="fas fa-shield-alt text-success"></i>
+                                            <span class="ms-2">Authentication</span>
+                                        </div>
+                                        <span class="badge bg-success">Secure</span>
+                                    </div>
+                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <i class="fas fa-chart-bar text-warning"></i>
+                                            <span class="ms-2">Analytics</span>
+                                        </div>
+                                        <span class="badge bg-success">Running</span>
+                                    </div>
+                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <i class="fas fa-save text-secondary"></i>
+                                            <span class="ms-2">Backup Service</span>
+                                        </div>
+                                        <span class="badge bg-success">Enabled</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="card card-admin h-100">
+                            <div class="card-body">
+                                <h5 class="card-title">
+                                    <i class="fas fa-tasks"></i> Recent Activities
+                                </h5>
+                                <div class="timeline">
+                                    <div class="timeline-item mb-3">
+                                        <div class="timeline-marker bg-primary"></div>
+                                        <div class="timeline-content">
+                                            <h6 class="mb-1">System Backup Completed</h6>
+                                            <p class="text-muted small mb-0">Full database backup completed successfully</p>
+                                            <small class="text-muted"><i class="fas fa-clock"></i> Today, 02:00 AM</small>
+                                        </div>
+                                    </div>
+                                    <div class="timeline-item mb-3">
+                                        <div class="timeline-marker bg-success"></div>
+                                        <div class="timeline-content">
+                                            <h6 class="mb-1">New User Registered</h6>
+                                            <p class="text-muted small mb-0">Teacher account created: ms_smith</p>
+                                            <small class="text-muted"><i class="fas fa-clock"></i> Yesterday, 14:30</small>
+                                        </div>
+                                    </div>
+                                    <div class="timeline-item mb-3">
+                                        <div class="timeline-marker bg-info"></div>
+                                        <div class="timeline-content">
+                                            <h6 class="mb-1">AI Model Updated</h6>
+                                            <p class="text-muted small mb-0">Sentence-BERT model updated to v2.2</p>
+                                            <small class="text-muted"><i class="fas fa-clock"></i> 2 days ago</small>
+                                        </div>
+                                    </div>
+                                    <div class="timeline-item">
+                                        <div class="timeline-marker bg-warning"></div>
+                                        <div class="timeline-content">
+                                            <h6 class="mb-1">Security Audit</h6>
+                                            <p class="text-muted small mb-0">Monthly security audit passed all checks</p>
+                                            <small class="text-muted"><i class="fas fa-clock"></i> 1 week ago</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="mt-5 py-3 bg-dark text-white">
+        <div class="container-fluid">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <p class="mb-0">
+                        <strong><i class="fas fa-shield-alt"></i> Answer Evaluation System - Admin Panel</strong>
+                    </p>
+                    <small class="text-light">v2.0.1 | Secure Admin Access Only</small>
+                </div>
+                <div class="col-md-6 text-end">
+                    <small class="text-light">
+                        <i class="fas fa-clock"></i> Server Time: <span id="serverTime"></span> | 
+                        <i class="fas fa-microchip"></i> System Load: <span class="text-success">Normal</span>
+                    </small>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Server Time Update
+        function updateServerTime() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('en-US', { 
+                hour: '2-digit', 
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: true 
+            });
+            document.getElementById('serverTime').textContent = timeString;
+        }
+        
+        updateServerTime();
+        setInterval(updateServerTime, 1000);
+        
+        // System Performance Chart
+        const systemCtx = document.getElementById('systemChart').getContext('2d');
+        const systemChart = new Chart(systemCtx, {
+            type: 'line',
+            data: {
+                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                datasets: [
+                    {
+                        label: 'CPU Usage (%)',
+                        data: [42, 45, 38, 50, 48, 35, 40],
+                        borderColor: '#212529',
+                        backgroundColor: 'rgba(33, 37, 41, 0.1)',
+                        borderWidth: 3,
+                        tension: 0.3,
+                        fill: true
+                    },
+                    {
+                        label: 'Memory Usage (%)',
+                        data: [68, 65, 70, 72, 68, 60, 65],
+                        borderColor: '#0dcaf0',
+                        backgroundColor: 'rgba(13, 202, 240, 0.1)',
+                        borderWidth: 3,
+                        tension: 0.3,
+                        fill: true
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'top'
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: {
+                            callback: function(value) {
+                                return value + '%';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        
+        // User Distribution Chart
+        const userCtx = document.getElementById('userChart').getContext('2d');
+        const userChart = new Chart(userCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Admins', 'Teachers', 'Students'],
+                datasets: [{
+                    data: [1, 1, 24],
+                    backgroundColor: [
+                        '#212529',
+                        '#0d6efd',
+                        '#198754'
+                    ],
+                    borderWidth: 3,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.label + ': ' + context.parsed + ' users';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        
+        // Timeline styling
+        document.querySelectorAll('.timeline-item').forEach((item, index) => {
+            const marker = item.querySelector('.timeline-marker');
+            marker.style.cssText = `
+                width: 12px;
+                height: 12px;
+                border-radius: 50%;
+                position: absolute;
+                left: -6px;
+                top: 5px;
+            `;
+        });
+        
+        // Auto-refresh every 60 seconds
+        setTimeout(() => {
+            window.location.reload();
+        }, 60000);
+    </script>
+</body>
+</html>
